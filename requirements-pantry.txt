@@ -1,0 +1,4 @@
+# Optional: better fuzzy matching + TF–IDF ranking for pantry match
+# pip install -r requirements-pantry.txt
+rapidfuzz>=3.6.0
+scikit-learn>=1.3.0

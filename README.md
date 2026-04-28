@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Recipe Journal
 
-## Getting Started
+A personal cookbook journal where you can save recipe links, write notes about what worked (or didn't), and rate each recipe out of 5 stars. The journal automatically tracks when you tried each recipe.
 
-First, run the development server:
+## Features
+
+- **Multi-user** — Create an account with email/password or sign in with Google
+- **Save recipe links** — Add any recipe URL from the web
+- **Add review flow** — One form: link, title, notes, rating — all in one step
+- **Auto-scrape recipe details** — Attempts to pull title, author, cook time, and ingredients from recipe URL
+- **Photo uploads** — Attach photos of your cooked dish to each review
+- **Drag-and-drop uploads** — Drop photos directly with upload progress bars
+- **Photo management** — Delete uploaded photos per review
+- **Recipe search** — Search similar recipes, ranked by relevance + ratings + review count
+- **Pantry match** — Enter ingredients; Python scorer ranks recipes by coverage (/10), ratings & reviews (optional `rapidfuzz` + scikit-learn in `requirements-pantry.txt`)
+- **Half-star ratings** — Reviews use 0.5 steps from 0–5 stars
+- **Made again** — Mark a recipe as made again (per review)
+- **Lists** — Organize journal entries into named lists from Profile; bulk-add from My Journal
+- **Link safety checks** — URL must pass recipe validation and basic inappropriate-content screening
+- **Journal** — List view and calendar view of your cooking history
+- **Notes & ratings** — Jot down what worked, adjustments, tips; rate 1–5 stars
+- **Community favorites** — Homepage shows highest-rated and most-reviewed recipes site-wide
+- **You might enjoy** — Personalized “You might enjoy” recommendations in your journal (ML-based)
+- **Demo data** — `npm run db:seed` wipes app tables and loads 180 users, 200 recipes (1–15 reviews each), made-again events, lists (password: `password123`, try `cook001@demo.test`)
+
+## Requirements
+
+- **Node.js 18+**
+- **Python 3** — `scripts/scrape_recipe.py`, `scripts/match_pantry.py`, and `scripts/recommend_for_you.py`
+- **Optional (recommended)** — `pip install -r requirements-pantry.txt` for stronger pantry fuzzy matching + TF–IDF ranking
+- **Optional (recommended)** — `pip install scikit-learn rapidfuzz` to improve the personalized recommender
+
+## Setup
 
 ```bash
+# Install dependencies
+npm install
+
+# Create the database (SQLite)
+npx prisma db push
+
+# Copy .env and set NEXTAUTH_SECRET (required)
+# Optionally add Google OAuth credentials:
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+#   NEXT_PUBLIC_GOOGLE_ENABLED=true
+
+# Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+
+# Optional: load demo data (wipes existing DB rows for app tables)
+npm run db:seed
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Google Sign-In
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Create a project at [Google Cloud Console](https://console.cloud.google.com/)
+2. Enable the Google+ API and create OAuth 2.0 credentials
+3. Add to `.env`:
+   ```
+   GOOGLE_CLIENT_ID=your-client-id
+   GOOGLE_CLIENT_SECRET=your-client-secret
+   NEXT_PUBLIC_GOOGLE_ENABLED=true
+   ```
 
-## Learn More
+## Tech Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Next.js 14** — App Router
+- **NextAuth.js v5** — Auth (credentials + Google)
+- **Prisma + SQLite** — Database
+- **Tailwind CSS** — Styling
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Data
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Data is stored in `prisma/dev.db`. Back up this file to preserve your journal.

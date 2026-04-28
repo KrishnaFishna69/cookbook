@@ -1,0 +1,159 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Auth.js / NextAuth models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?   // For credential sign-in
+  accounts      Account[]
+  sessions      Session[]
+  reviews       Review[]
+  recipeLists   RecipeList[]
+  recipeListLikes RecipeListLike[]
+
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// Recipe journal models
+model Recipe {
+  id              String   @id @default(cuid())
+  url             String   @unique
+  title           String   @default("")
+  scrapedTitle    String?
+  scrapedAuthor   String?
+  scrapedCookTime String?
+  scrapedSource   String?
+  scrapedAt       DateTime?
+  ingredientsJson String?
+  reviews         Review[]
+  createdAt       DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  recipeId  String
+  notes     String   @default("")
+  rating    Float    @default(0) // 0–5 stars, half-star steps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  photos    ReviewPhoto[]
+  listItems RecipeListItem[]
+  repeats   ReviewRepeat[]
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model ReviewRepeat {
+  id        String   @id @default(cuid())
+  reviewId  String
+  madeAt    DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+}
+
+model RecipeList {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  description String @default("")
+  tagsJson   String? // JSON array of tags, e.g. ["seasonal:winter","theme:meal-prep"]
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items RecipeListItem[]
+  likes RecipeListLike[]
+
+  @@index([userId])
+}
+
+model RecipeListLike {
+  id        String   @id @default(cuid())
+  listId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  list RecipeList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, userId])
+  @@index([listId])
+  @@index([userId])
+}
+
+model RecipeListItem {
+  id        String   @id @default(cuid())
+  listId    String
+  reviewId  String
+  addedAt   DateTime @default(now())
+
+  list   RecipeList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  review Review     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, reviewId])
+  @@index([listId])
+  @@index([reviewId])
+}
+
+model ReviewPhoto {
+  id        String   @id @default(cuid())
+  reviewId  String
+  imagePath String
+  caption   String   @default("")
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+}
